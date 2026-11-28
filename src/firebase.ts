@@ -7,12 +7,12 @@ import { getStorage } from 'firebase/storage'
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyCrjwqWHsJu9g5WLp0W5xTh9-ad3QGryA4',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'outro-aa2bf.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'outro-aa2bf',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'outro-aa2bf.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '477253709359',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:477253709359:web:22ec16ecc7c633122d60da',
 }
 
 export const firebaseConfigured = Object.values(firebaseConfig).every(

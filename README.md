@@ -13,7 +13,7 @@ A React/Vite, Firebase-backed voting campaign for Egyptian Chinese University.
 
 ## Firebase setup
 1. Create a Firebase project and enable Cloud Firestore, Authentication (Email/Password), and Storage.
-2. Copy `.env.example` to `.env.local` and enter the Firebase web configuration.
+2. The public Firebase web configuration has source defaults, so Vercel builds work without manually adding environment variables. For local overrides, copy `.env.example` to `.env.local` and enter the Firebase web configuration. Never put Firebase Admin service-account credentials in client code.
 3. Install and select Firebase: `npm install -g firebase-tools && firebase login && firebase use --add`
 
 Create the Firestore `(default)` database before running the app, deploy the Firestore and Storage rules, then seed `settings/campaign`, categories, designs, and faculties. Until campaign settings exist, voting remains unavailable.
