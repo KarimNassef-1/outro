@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'thefightholic111@gmail.com';
+    }
+    function activeSelection(categoryId, designId) {
+      let categoryPath = /databases/$(database)/documents/categories/$(categoryId);
+      let designPath = /databases/$(database)/documents/designs/$(designId);
+      return exists(categoryPath)
+        && exists(designPath)
+        && get(categoryPath).data.isActive == true
+        && get(designPath).data.isActive == true
+        && get(designPath).data.categoryId == categoryId
+        && get(/databases/$(database)/documents/settings/campaign).data.votingOpen == true;
+    }
+    function activeFaculty(facultyId, facultyName) {
+      let facultyPath = /databases/$(database)/documents/faculties/$(facultyId);
+      return (facultyId == 'computers-and-information-systems'
+          && facultyName == 'Computers and Information Systems')
+        || (exists(facultyPath)
+          && get(facultyPath).data.isActive == true
+          && get(facultyPath).data.name == facultyName);
+    }
+    function validVoteData(data) {
+      return data.categoryId is string
+        && data.designId is string
+        && data.size in ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+        && data.createdAt == request.time
+        && activeSelection(data.categoryId, data.designId);
+    }
+    function matchingPrivateSubmission(data, voteId) {
+      let submissionPath = /databases/$(database)/documents/submissions/$(voteId);
+      return existsAfter(submissionPath)
+        && getAfter(submissionPath).data.apparelType == data.categoryId
+        && getAfter(submissionPath).data.designId == data.designId
+        && getAfter(submissionPath).data.size == data.size;
+    }
+    function matchingPublicVote(data, submissionId) {
+      let votePath = /databases/$(database)/documents/publicVotes/$(submissionId);
+      return existsAfter(votePath)
+        && getAfter(votePath).data.categoryId == data.apparelType
+        && getAfter(votePath).data.designId == data.designId
+        && getAfter(votePath).data.size == data.size;
+    }
+    match /categories/{id} {
+      allow read: if isAdmin() || resource.data.isActive == true;
+      allow write: if isAdmin();
+    }
+    match /designs/{id} {
+      allow read: if isAdmin() || resource.data.isActive == true;
+      allow write: if isAdmin();
+    }
+    match /faculties/{id} {
+      allow read: if isAdmin() || resource.data.isActive == true;
+      allow write: if isAdmin();
+    }
+    match /settings/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /submissions/{id} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly([
+          'submissionId', 'universityId', 'fullName', 'facultyId', 'facultyName',
+          'mobileNumber', 'normalizedPhone', 'apparelType', 'designId',
+          'designName', 'designImageUrl', 'size', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.submissionId == id
+        && request.resource.data.universityId is string
+        && request.resource.data.universityId.size() >= 2
+        && request.resource.data.universityId.size() <= 40
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 2
+        && request.resource.data.facultyId is string
+        && request.resource.data.facultyName is string
+        && activeFaculty(request.resource.data.facultyId, request.resource.data.facultyName)
+        && request.resource.data.mobileNumber is string
+        && request.resource.data.normalizedPhone is string
+        && request.resource.data.apparelType is string
+        && request.resource.data.designId is string
+        && request.resource.data.designName is string
+        && request.resource.data.designImageUrl is string
+        && request.resource.data.size in ['XS', 'S', 'M', 'L', 'XL', 'XXL']
+        && request.resource.data.status == 'completed'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && activeSelection(request.resource.data.apparelType, request.resource.data.designId)
+        && matchingPublicVote(request.resource.data, id);
+      allow update, delete: if false;
+    }
+    match /publicVotes/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['categoryId', 'designId', 'size', 'createdAt'])
+        && validVoteData(request.resource.data)
+        && matchingPrivateSubmission(request.resource.data, id);
+      allow update, delete: if false;
+    }
+    match /votingStats/{id} { allow read: if isAdmin(); allow write: if false; }
+    match /submissionKeys/{id} { allow read, write: if false; }
+  }
+}
