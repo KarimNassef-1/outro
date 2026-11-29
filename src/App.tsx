@@ -361,8 +361,23 @@ function AdminLogin() {
 
 function AdminLayout({children,title}:{children:React.ReactNode,title:string}) {
   const nav=useNavigate(); const [open,setOpen]=useState(false)
+  useEffect(()=>{
+    if(!open)return
+    const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setOpen(false)}
+    window.addEventListener('keydown',closeOnEscape)
+    return ()=>window.removeEventListener('keydown',closeOnEscape)
+  },[open])
   const links=[['dashboard','Overview',LayoutDashboard],['analytics','Analytics',Vote],['submissions','Submissions',Users],['designs','Designs',Shirt],['categories','Categories',Menu],['faculties','Faculties',Users],['settings','Settings',Settings]] as const
-  return <div className="admin-shell"><aside className={open?'open':''}><Logo light/><nav>{links.map(([p,label,Icon])=><button key={p} onClick={()=>nav(`/admin/${p}`)} className={location.pathname.includes(p)?'active':''}><Icon size={18}/>{label}</button>)}</nav><button className="logout" onClick={async()=>{if(auth) await signOut(auth);nav('/admin/login')}}>SIGN OUT</button></aside><main><header><button className="menu" onClick={()=>setOpen(!open)}><Menu/></button><div><small>ECU APPAREL CAMPAIGN</small><h1>{title}</h1></div><div className="status"><i/> Voting open</div></header><div className="admin-content">{children}</div></main></div>
+  return <div className="admin-shell">
+    {open&&<button type="button" className="admin-menu-backdrop" aria-label="Close navigation menu" onClick={()=>setOpen(false)}/>}
+    <aside id="admin-navigation" className={open?'open':''} aria-label="Admin navigation">
+      <Logo light/>
+      <button type="button" className="admin-menu-close" aria-label="Close navigation menu" onClick={()=>setOpen(false)}><X/></button>
+      <nav>{links.map(([p,label,Icon])=><button type="button" key={p} onClick={()=>{setOpen(false);nav(`/admin/${p}`)}} className={location.pathname.includes(p)?'active':''}><Icon size={18}/>{label}</button>)}</nav>
+      <button className="logout" onClick={async()=>{if(auth) await signOut(auth);nav('/admin/login')}}>SIGN OUT</button>
+    </aside>
+    <main><header><button type="button" className="menu" aria-label={open?'Close navigation menu':'Open navigation menu'} aria-expanded={open} aria-controls="admin-navigation" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button><div><small>ECU APPAREL CAMPAIGN</small><h1>{title}</h1></div><div className="status"><i/> Voting open</div></header><div className="admin-content">{children}</div></main>
+  </div>
 }
 
 function Dashboard({analytics=false}:{analytics?:boolean}) {
