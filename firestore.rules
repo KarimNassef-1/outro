@@ -3,7 +3,11 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'thefightholic111@gmail.com';
+        && request.auth.token.email in [
+          'thefightholic111@gmail.com',
+          'moza@outro.com',
+          'hamoudy@outro.com'
+        ];
     }
     function activeSelection(categoryId, designId) {
       let categoryPath = /databases/$(database)/documents/categories/$(categoryId);

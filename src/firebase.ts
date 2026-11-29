@@ -18,7 +18,11 @@ const firebaseConfig = {
 export const firebaseConfigured = Object.values(firebaseConfig).every(
   value => typeof value === 'string' && value.length > 0,
 )
-const adminEmails = new Set(['thefightholic111@gmail.com'])
+const adminEmails = new Set([
+  'thefightholic111@gmail.com',
+  'moza@outro.com',
+  'hamoudy@outro.com',
+])
 export const isAdminEmail = (email: string | null | undefined) =>
   email != null && adminEmails.has(email.toLowerCase())
 export const app = firebaseConfigured ? initializeApp(firebaseConfig) : null
