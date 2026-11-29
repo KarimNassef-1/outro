@@ -85,14 +85,16 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && activeSelection(request.resource.data.apparelType, request.resource.data.designId)
         && matchingPublicVote(request.resource.data, id);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
     match /publicVotes/{id} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasOnly(['categoryId', 'designId', 'size', 'createdAt'])
         && validVoteData(request.resource.data)
         && matchingPrivateSubmission(request.resource.data, id);
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
     match /votingStats/{id} { allow read: if isAdmin(); allow write: if false; }
     match /submissionKeys/{id} { allow read, write: if false; }

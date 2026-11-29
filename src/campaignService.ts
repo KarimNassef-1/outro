@@ -166,6 +166,15 @@ export function watchSubmissions(next: Listener<Submission[]>, onError: ErrorLis
   )
 }
 
+export async function deleteSubmission(submissionId: string) {
+  if (!submissionId) throw new Error('Missing submission ID.')
+  const firestore = requireDb()
+  await runTransaction(firestore, async transaction => {
+    transaction.delete(doc(firestore, 'submissions', submissionId))
+    transaction.delete(doc(firestore, 'publicVotes', submissionId))
+  })
+}
+
 export function watchPublicVoteCounts(next: Listener<PublicVoteCounts>, onError: ErrorListener) {
   const firestore = requireDb()
   return onSnapshot(collection(firestore, 'publicVotes'), snapshot => {

@@ -4,12 +4,12 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft, ArrowRight, Check, CheckCircle2, Download,
   Eye, LayoutDashboard, LockKeyhole, Menu, Search, Settings, Shirt,
-  Users, Vote, X
+  Trash2, Users, Vote, X
 } from 'lucide-react'
 import { BarChart, Bar, CartesianGrid, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { auth, db, firebaseConfigured, signInWithEmailAndPassword, signOut, onAuthStateChanged, isAdminEmail } from './firebase'
 import {
-  createDocument, patchDocument, saveCampaignSettings, saveDocument,
+  createDocument, deleteSubmission, patchDocument, saveCampaignSettings, saveDocument,
   submitSparkVotes, toDate, uploadCampaignImage, watchActiveCategories,
   watchActiveDesigns, watchActiveFaculties, watchAdminCollection,
   watchCampaignSettings, watchPublicVoteCounts, watchSubmissions,
@@ -396,10 +396,23 @@ function Submissions(){
   const [search,setSearch]=useState('')
   const [rows,setRows]=useState<Submission[]>([])
   const [error,setError]=useState('')
+  const [deletingId,setDeletingId]=useState('')
   useEffect(()=>watchSubmissions(setRows,e=>setError(e.message)),[])
   const filtered=rows.filter(row=>[row.submissionId,row.fullName,row.mobileNumber,row.facultyName,row.apparelType,row.designName].join(' ').toLowerCase().includes(search.toLowerCase()))
   const download=()=>{const cols=['Submission ID','Full Name','University ID','Faculty','Mobile','Category','Design','Size','Date'];const quote=(value:string)=>`"${value.replace(/"/g,'""')}"`;const csv=[cols,...filtered.map(row=>[row.submissionId,row.fullName,row.universityId,row.facultyName,row.mobileNumber,row.apparelType,row.designName,row.size,toDate(row.createdAt)?.toISOString()||''])].map(row=>row.map(quote).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='ecu-submissions.csv';a.click();URL.revokeObjectURL(a.href)}
-  return <div className="panel table-panel">{error&&<p className="error">{error}</p>}<div className="table-tools"><div className="search"><Search/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or mobile"/></div><button className="secondary" onClick={download}><Download/> EXPORT CSV</button></div><div className="table-wrap"><table><thead><tr>{['SUBMISSION','NAME','UNIVERSITY ID','FACULTY','MOBILE','CATEGORY','DESIGN','SIZE','DATE'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filtered.map(row=><tr key={row.id}><td>{row.submissionId}</td><td>{row.fullName}</td><td>{row.universityId}</td><td>{row.facultyName}</td><td>{row.mobileNumber}</td><td>{row.apparelType}</td><td>{row.designName}</td><td>{row.size}</td><td>{toDate(row.createdAt)?.toLocaleDateString()||'—'}</td></tr>)}</tbody></table></div></div>
+  const removeSubmission=async(row:Submission)=>{
+    if(!window.confirm(`Delete submission ${row.submissionId} for ${row.fullName}? This will also remove its public vote.`))return
+    try {
+      setError('')
+      setDeletingId(row.id)
+      await deleteSubmission(row.id)
+    } catch(e) {
+      setError(e instanceof Error?e.message:'Unable to delete submission.')
+    } finally {
+      setDeletingId('')
+    }
+  }
+  return <div className="panel table-panel">{error&&<p className="error">{error}</p>}<div className="table-tools"><div className="search"><Search/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or mobile"/></div><button className="secondary" onClick={download}><Download/> EXPORT CSV</button></div><div className="table-wrap"><table><thead><tr>{['SUBMISSION','NAME','UNIVERSITY ID','FACULTY','MOBILE','CATEGORY','DESIGN','SIZE','DATE','ACTION'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{filtered.map(row=><tr key={row.id}><td>{row.submissionId}</td><td>{row.fullName}</td><td>{row.universityId}</td><td>{row.facultyName}</td><td>{row.mobileNumber}</td><td>{row.apparelType}</td><td>{row.designName}</td><td>{row.size}</td><td>{toDate(row.createdAt)?.toLocaleDateString()||'—'}</td><td><button className="icon-btn delete-btn" type="button" disabled={deletingId===row.id} title={`Delete ${row.submissionId}`} aria-label={`Delete ${row.fullName}`} onClick={()=>removeSubmission(row)}><Trash2 size={16}/></button></td></tr>)}</tbody></table></div></div>
 }
 
 function Management({kind}:{kind:'designs'|'categories'|'faculties'|'settings'}){
